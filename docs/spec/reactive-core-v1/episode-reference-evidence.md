@@ -108,3 +108,23 @@ JTML_CORE_PRIVATE_COMPILER="$PWD/build/jtml_browser_private_compiler" \
 
 Expect `derived-repair DIVERGENCE`, exit 1 and
 `dist/core-reference/research.json`. The command makes no runtime changes.
+
+
+## Private stabilization experiment after PR #104
+
+The private strict scalar candidate now invalidates cached getter projections on
+persistent writes, evaluates action/effect getter reads recursively against the
+working state, and stabilizes the graph once after the acyclic effect cascade.
+The earlier PR #104 divergence above remains historical evidence. The research
+command now requires a bounded match for `derived-repair` and the added
+`derived-effect-repair` witness. The action-read, effect-read and final-fault
+witnesses require experimental P3 matches, including denied subsequent dispatch.
+Expect exit 0 when all five research cases match the independent model.
+
+The default runtime and authority-only private runtime keep their prior timing.
+Cache invalidation is conservative across the admitted root graph. It excludes
+invocation parameter slots, and on-demand reads do not memoize partial results.
+Initialization still evaluates its initial graph without delivering root effects.
+Final derived evaluation occurs before the existing DOM publication marker.
+MutationObserver and immediate show/effect-entry observations cover these static
+scalar fixtures, without proving arbitrary host observation or paint atomicity.

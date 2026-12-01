@@ -6,7 +6,8 @@ const {loadFixtures, verifySource} = require('./episode_fixtures.cjs');
 test('reviewed fixture digests and original scenario inventory', () => {
   const fixtures = loadFixtures();
   assert.equal(fixtures.filter(fixture => /^V/.test(fixture.id)).length, 17);
-  assert.equal(fixtures.filter(fixture => fixture.research).length, 1);
+  assert.deepEqual(fixtures.filter(fixture => fixture.research).map(fixture => fixture.id),
+    ['derived-action-read', 'derived-effect-read', 'derived-effect-repair', 'derived-final-fault', 'derived-repair']);
   const {source, digest} = fixtures.find(fixture => fixture.id === 'V19');
   assert.throws(() => verifySource(Buffer.concat([source, Buffer.from('\n')]), digest), /source bytes changed/);
 });

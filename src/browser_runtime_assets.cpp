@@ -3933,16 +3933,24 @@ std::string browserRuntimeComponentChunk(bool includeLive) {
                 attributeRuntimeFault(error, error.code, 'effect:' + clientSubscriptions.indexOf(subscription));
               throw error;
             }
+)JTR1"), privateOnly(R"JTR1(            if (!@JTML_PRIVATE_STRICT_SCALAR@) applyClientDerived();
 )JTR1"), {R"JTR1(            applyClientDerived();
-)JTR1"}, privateOnly(R"JTR1(            });
+)JTR1", true}, privateOnly(R"JTR1(            });
 )JTR1"), {R"JTR1(          }
         } finally { clientWrites.clear(); }
       }
 
       function applyClientState() {
-        applyClientDerived();
+)JTR1"}, privateOnly(R"JTR1(        if (@JTML_PRIVATE_STRICT_SCALAR@) {
+          flushRootSubscriptions();
+          applyClientDerived();
+        } else {
+          applyClientDerived();
+          if (browserLocalRuntime) flushRootSubscriptions();
+        }
+)JTR1"), {R"JTR1(        applyClientDerived();
         if (browserLocalRuntime) flushRootSubscriptions();
-        componentInstances.forEach(function(i){
+)JTR1", true}, {R"JTR1(        componentInstances.forEach(function(i){
           if(!i.element||!i.element.isConnected)return;
           const d=componentDefinitionForInstance(i);
           if(!i.argumentPlans&&!d?.captures)return;
@@ -4016,7 +4024,14 @@ std::string browserRuntimeComponentChunk(bool includeLive) {
         if (parts.length === 1) {
           clientState[parts[0]] = value;
           if (browserLocalRuntime && !(locals || []).includes(parts[0])) clientWrites.add(parts[0]);
-          return;
+)JTR1"}, privateOnly(R"JTR1(          // Action/effect reads use recursive owner-scoped evaluation. Cached
+          // projections are invalid until the final graph stabilization.
+          if (@JTML_PRIVATE_STRICT_SCALAR@ && !(locals || []).includes(parts[0])) {
+            for (const name of Object.keys(clientDerivedPlans)) {
+              if (!(locals || []).includes(name)) delete clientState[name];
+            }
+          }
+)JTR1"), {R"JTR1(          return;
         }
         if (clientState[parts[0]] == null || typeof clientState[parts[0]] !== 'object') {
           clientState[parts[0]] = typeof parts[1] === 'number' ? [] : {};

@@ -1,0 +1,16 @@
+jtml 2
+let trigger = 1
+let divisor = 1
+get quotient = 1 / divisor
+effect trigger
+  divisor = 0
+  show "temporary"
+effect trigger
+  divisor = 2
+  show quotient
+when step
+  trigger = 2
+page
+  box class "out"
+    text "{quotient}|{divisor}"
+  button "Step" click step

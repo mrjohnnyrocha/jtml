@@ -128,6 +128,36 @@ const cases = [
       action(18, 'recover', [], set(19, 'recovered', bool(true)), show(20, text('recovered')))],
     textLine: 23, text: out('x', 'doubled', 'stopped', 'recovered'), steps: [step('Step'), step('Recover', 'recover')],
   }],
+  ['derived-action-read', 'c025dc2b1ecaa9f66741909fce00906ca600e3b238171b136df4208adaecc652', {
+    declarations: [letNumber(2, 'trigger', '1'), letNumber(3, 'divisor', '1'),
+      get(4, 'quotient', divide(one, read('divisor')))],
+    effects: [effect(5, 'E1', 'trigger', show(6, text('repair')), set(7, 'divisor', two))],
+    actions: [action(8, 'step', [], set(9, 'trigger', two), set(10, 'divisor', zero), show(11, read('quotient')))],
+    textLine: 14, text: out('quotient', 'divisor'), steps: [step('Step'), step('Step')],
+  }],
+  ['derived-effect-read', '520f353f55f5ec9e7cfd0dfb165fbf117af4bd3a8dc1aa41bb29652d3c80d215', {
+    declarations: [letNumber(2, 'trigger', '1'), letNumber(3, 'divisor', '1'),
+      get(4, 'quotient', divide(one, read('divisor')))],
+    effects: [effect(5, 'E1', 'trigger', show(6, read('quotient'))),
+      effect(7, 'E2', 'trigger', show(8, text('repair')), set(9, 'divisor', two))],
+    actions: [action(10, 'step', [], set(11, 'trigger', two), set(12, 'divisor', zero))],
+    textLine: 15, text: out('quotient', 'divisor'), steps: [step('Step'), step('Step')],
+  }],
+  ['derived-final-fault', 'e3b0fc35a3790cf636e867e92b108f5d3f39891aef4de6383da5a1116283e17d', {
+    declarations: [letNumber(2, 'trigger', '1'), letNumber(3, 'divisor', '1'),
+      get(4, 'quotient', divide(one, read('divisor')))],
+    effects: [effect(5, 'E1', 'trigger', show(6, text('delivered')))],
+    actions: [action(7, 'step', [], set(8, 'trigger', two), set(9, 'divisor', zero))],
+    textLine: 12, text: out('quotient', 'divisor'), steps: [step('Step'), step('Step')],
+  }],
+  ['derived-effect-repair', 'f84911e71176a1da40a0aba0cc2b3edc9a24dc6c3c99863b1bd43ebb8b923419', {
+    declarations: [letNumber(2, 'trigger', '1'), letNumber(3, 'divisor', '1'),
+      get(4, 'quotient', divide(one, read('divisor')))],
+    effects: [effect(5, 'E1', 'trigger', set(6, 'divisor', zero), show(7, text('temporary'))),
+      effect(8, 'E2', 'trigger', set(9, 'divisor', two), show(10, read('quotient')))],
+    actions: [action(11, 'step', [], set(12, 'trigger', two))],
+    textLine: 15, text: out('quotient', 'divisor'), steps: [step('Step'), step('Step')],
+  }],
   ['derived-repair', 'a936a367fe01f6e1588f3c55819138f68547e76e0bab8f0fdbcd1a5a1ef458da', {
     declarations: [letNumber(2, 'trigger', '1'), letNumber(3, 'divisor', '1'),
       get(4, 'quotient', divide(one, read('divisor')))],
@@ -210,7 +240,7 @@ function loadFixtures() {
         ({action, args: args.map(arg => Number(arg.literal.value))})),
             original.steps.map(({action, args}) => ({action, args})));
     }
-    return {id, digest, source, research: id === 'derived-repair', steps,
+    return {id, digest, source, research: id.startsWith('derived-'), steps,
       program: {...program, profile: 'strict-root-scalar-episodes-v1'}};
   });
 }

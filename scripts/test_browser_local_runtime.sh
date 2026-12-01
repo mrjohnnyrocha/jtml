@@ -49,4 +49,5 @@ python3 -m unittest discover -s "$root/tests/reference_model" -q
 python3 "$root/tests/reference_model/audit.py"
 node --test "$root/tests/reference_model/test_episode_compare.cjs"
 node "$root/tests/browser/core_reference.cjs"
+node "$root/tests/browser/core_reference.cjs" --research
 "$root/scripts/test_releasedesk.sh"

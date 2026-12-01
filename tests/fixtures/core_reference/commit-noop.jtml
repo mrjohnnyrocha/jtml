@@ -1,0 +1,9 @@
+jtml 2
+let x = 1
+get doubled = x * 2
+when step n
+  n = n + 1
+page
+  box class "out"
+    text "{x}|{doubled}"
+  button "Step" click step(7)

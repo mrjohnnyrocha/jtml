@@ -31,6 +31,12 @@ const valueText = [text('Value '), read('x')];
 const previous = Object.fromEntries(['V01', 'V03', 'V04', 'V05'].map(id =>
   [id, require('./fixtures/' + id + '.json')]));
 const cases = [
+  ['commit-noop', 'efce58e394b4c4b1a64a679c8d1799f366011ad785c1a861b4f10e63070a750f', {
+    declarations: [letNumber(2, 'x', '1'), get(3, 'doubled', times(read('x'), two))],
+    effects: [], actions: [action(4, 'step', ['step::n'], set(5, 'step::n', add(read('step::n'), one)))],
+    textLine: 8, text: out('x', 'doubled'),
+    steps: [step('Step', 'step', number('7')), step('Step', 'step', number('7'))],
+  }],
   ['V02', 'feaae4e74773348d0f9087876a6f70c80b5693d275f6cfef0558ae0bc19b9a3e', {
     declarations: [letNumber(2, 'x', '0'), letNumber(3, 'hits', '0')],
     actions: [action(7, 'step', [], set(8, 'x', one), set(9, 'x', two))],

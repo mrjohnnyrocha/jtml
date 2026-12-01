@@ -25,7 +25,7 @@ const compileDiagnostics = {E_INIT_FORWARD: /\bE_INIT_FORWARD\b/, E_DERIVED_CYCL
   E_EFFECT_CYCLE: /cyclic root effect writes/};
 
 function attachObservers(effects) {
-  const events = [], passive = [], cspViolations = [];
+  const events = [], passive = [], cspViolations = [], lifecycle = [], bodyEntries = [], observerErrors = [], boundaries = [];
   // This observer covers the rendered text within the audited static envelope.
   // The envelope's HTML whitespace is outside the virtual text projection.
   const dom = () => [...document.querySelectorAll('.out')].map(node => node.textContent.trim());
@@ -35,10 +35,11 @@ function attachObservers(effects) {
         record.target.nodeType === 1 && record.target.closest('.out'))) passive.push(dom());
   });
   observer.observe(document, {subtree: true, childList: true, characterData: true});
+  const consoleShows = [];
   const log = console.log;
   console.log = function(message, ...args) {
     if (typeof message === 'string' && message.startsWith('[SHOW] '))
-      events.push({kind: 'show', text: message.slice(7), dom: dom()});
+      consoleShows.push(message.slice(7));
     return Reflect.apply(log, this, [message, ...args]);
   };
 
@@ -60,18 +61,41 @@ function attachObservers(effects) {
       if (!descriptor || !Object.hasOwn(descriptor, 'value')) throw Error('Unobservable effect ' + id);
       Object.defineProperty(action, 'body', {configurable: descriptor.configurable,
         enumerable: descriptor.enumerable, get() {
-          events.push({kind: 'effect-enter', effect: id, value: next.state[watch], dom: dom()});
+          bodyEntries.push(id);
           return descriptor.value;
         }});
     }
     mapped = true;
   }});
+  const byAction = new Map(effects.map(({id, watch, line}) =>
+    ['__effect_' + watch + '_' + (line - 1), id]));
+  window.__jtml_test_observe = (kind, data) => {
+    try {
+      boundaries.push(kind);
+      if (kind === 'commit' || kind === 'initialize') {
+        lifecycle.push({kind, sequence: data.sequence, state: structuredClone(api.state), dom: dom()});
+        return;
+      }
+      if (kind === 'show') {
+        events.push({kind, value: data.value, text: data.text, dom: dom()});
+        return;
+      }
+      const effect = byAction.get(data.action);
+      if (!effect) throw Error('Unmapped observed effect ' + data.action);
+      events.push({kind, effect, ...(kind === 'effect-exit' ? {outcome: data.outcome}
+        : {value: data.value}), dom: dom()});
+    } catch (error) { observerErrors.push(String(error)); }
+  };
   window.readCoreReference = declarations => {
     if (!mapped) throw Error('Effect observation setup did not complete');
     const read = kind => Object.fromEntries(declarations.filter(binding => binding.kind === kind)
       .map(({id, name}) => [id, api.state[name]]));
     return {state: read('let'), derived: read('get'), dom: dom(), strict: api.browserBuild.cleanProduction,
-      csp: cspViolations.splice(0), events: events.splice(0), passive: passive.splice(0), life: __jtml_test_failure()};
+      csp: cspViolations.splice(0), events: events.splice(0), passive: passive.splice(0), life: __jtml_test_failure(),
+      lifecycle: lifecycle.splice(0).map(event => ({kind: event.kind, sequence: event.sequence, dom: event.dom,
+        state: Object.fromEntries(declarations.filter(binding => binding.kind === 'let').map(({id, name}) => [id, event.state[name]])),
+        derived: Object.fromEntries(declarations.filter(binding => binding.kind === 'get').map(({id, name}) => [id, event.state[name]]))})),
+      boundaries: boundaries.splice(0), bodyEntries: bodyEntries.splice(0), consoleShows: consoleShows.splice(0), observerErrors: observerErrors.splice(0)};
   };
 }
 
@@ -91,6 +115,17 @@ async function observe(browser, url, {program, steps}, model, row) {
     for (const [index, expected] of [{outcome: 'initialize', events: [], commit: model.initial}, ...model.steps].entries()) {
       const button = steps[index - 1]?.button;
       if (button) await page.getByRole('button', {name: button, exact: true}).click();
+      // Probe before draining observations so an incorrectly admitted entry
+      // cannot hide its writes, effects or commit in the final failed phase.
+      const entry = steps[index - 1];
+      const deniedProbe = entry && await page.evaluate(({action, args}) =>
+        __jtml_test_failure().status === 'FAILED' ? jtml.runAction(action, ...args) : null, {
+          action: entry.action.slice('main::'.length),
+          args: entry.args.map(arg => {
+            assert.equal(arg.literal?.kind, 'number', 'Direct failure probe requires reviewed numeric literal args');
+            return Number(arg.literal.value);
+          })
+        });
       const observed = await page.evaluate(program => readCoreReference(program),
         program.declarations.map(({id, name, kind}) => ({id, name, kind})));
       // Playwright can receive the renderer exception after the evaluate reply.
@@ -105,10 +140,11 @@ async function observe(browser, url, {program, steps}, model, row) {
         partial: observed.life.partial && typedRecord(Object.fromEntries(Object.entries(observed.life.partial.root)
           .map(([name, value]) => ['main::' + name, value]))),
         events: observed.events.map(event => {
-          if (event.kind === 'show') return event;
           const {value, ...entry} = event;
-          return {...entry, scalar: typed(value)};
+          return Object.hasOwn(event, 'value') ? {...entry, scalar: typed(value)} : entry;
         })};
+      actual.lifecycle = observed.lifecycle.map(event => ({...event, state: typedRecord(event.state), derived: typedRecord(event.derived)}));
+      actual.deniedProbe = deniedProbe;
       const checks = comparePhase(expected, actual, previous, index === 0);
       row.phases.push({index, button, actual, checks});
       previous = actual;

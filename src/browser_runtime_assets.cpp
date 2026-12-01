@@ -3919,7 +3919,7 @@ std::string browserRuntimeComponentChunk(bool includeLive) {
         try {
           for (const subscription of clientSubscriptions) {
             if (!clientWrites.has(subscription.dependency)) continue;
-)JTR1"}, privateOnly(R"JTR1(            privateDeliverEffect(subscription.dependency, () => {
+)JTR1"}, privateOnly(R"JTR1(            privateDeliverEffect(subscription, () => {
 )JTR1"), {R"JTR1(            const value = clientState[subscription.dependency];
             if (!['number', 'string', 'boolean'].includes(typeof value))
               throw attributeRuntimeFault(
@@ -4048,7 +4048,8 @@ std::string browserRuntimeComponentChunk(bool includeLive) {
           if (stmt.kind === 'assign' || stmt.kind === 'show') {
             const result = evaluateClientPlan(stmt.exprPlan, stmt.expr || '', scope);
             if (result.found) {
-              if (stmt.kind === 'show') console.log('[SHOW] ' + renderTemplateValue(result.value));
+)JTR1"}, privateOnly(R"JTR1(              if (stmt.kind === 'show') privateObserve('show', {value: result.value, text: renderTemplateValue(result.value)});
+)JTR1"), {R"JTR1(              if (stmt.kind === 'show') console.log('[SHOW] ' + renderTemplateValue(result.value));
               else assignClientPath(stmt.lhs || '', result.value, locals, scope);
             }
           } else if (stmt.kind === 'if') {
@@ -5764,6 +5765,13 @@ std::string browserRuntimeBootTransportChunk(bool includeLive) {
 
 )JTR3", true}, privateOnly(R"JTR3(      let privateFault = null, privateEpisode = null, privateRevision = 0;
 
+      // Optional read-only test observer; no public runtime emits this hook.
+      const privateObserver = @JTML_PRIVATE_STRICT_SCALAR@ && window.__jtml_test_observe;
+      let privateCommit = 0;
+      function privateObserve(kind, data) {
+        if (typeof privateObserver === 'function') privateObserver(kind, data);
+      }
+
       let privateFetchPublishing = false;
       const privateFetchTimeouts = new Map();
 
@@ -5828,6 +5836,9 @@ std::string browserRuntimeBootTransportChunk(bool includeLive) {
           // This diagnostic counts successful synchronous publication, excluding boot.
           if (outer && invocation.kind !== 'fetch' && invocation.kind !== 'initialization' &&
               privateEpisode.publicationEntered) privateRevision++;
+          if (outer && invocation.kind === 'initialization') privateObserve('initialize', {sequence: 0});
+          if (outer && invocation.kind === 'root' && result === true)
+            privateObserve('commit', {sequence: ++privateCommit});
           return result;
         } catch (error) {
           privateEpisode.failedInvocation ??= invocation;
@@ -5843,10 +5854,19 @@ std::string browserRuntimeBootTransportChunk(bool includeLive) {
         }
       }
 
-      function privateDeliverEffect(dependency, deliver) {
+      function privateDeliverEffect(subscription, deliver) {
+        const {dependency, action} = subscription;
+        const data = {action, value: clientState[dependency]};
+        privateObserve('notify', data);
+        const run = () => {
+          privateObserve('effect-enter', data);
+          let outcome = 'error';
+          try { const result = deliver(); outcome = 'ok'; return result; }
+          finally { privateObserve('effect-exit', {action, outcome}); }
+        };
         return privateEpisode
-          ? privateInvoke({kind: 'effect', dependency}, deliver, true)
-          : deliver();
+          ? privateInvoke({kind: 'effect', dependency}, run, true)
+          : run();
       }
 
       const privateRootAction = executeClientAction;

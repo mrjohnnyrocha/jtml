@@ -43,6 +43,7 @@ function comparePhase(model, actual, previous, initial = false) {
     equal('unpublished failure preserves publication revision', actual.life.revision, previous.life.revision);
     equal('no pending writes after failure', actual.life.pendingWrites, []);
     equal('no observed failed DOM publication', actual.passive, []);
+    equal('direct dispatch rejected after failure', actual.deniedProbe, false);
   }
 
   if (fault) {
@@ -59,20 +60,29 @@ function comparePhase(model, actual, previous, initial = false) {
   }
   if (model.outcome === 'dispatch-rejected') {
     equal('next entry preserved fault', actual.life.fault, previous.life.fault);
-    unverified('dispatch result from UI', 'A click has no direct return value. The comparison checks all observable non-execution witnesses.');
+    unverified('dispatch result from UI', 'The UI has no return value; direct API rejection and both entries’ non-execution witnesses are checked.');
   }
 
   const events = model.events.flatMap(event => {
-    if (event.kind === 'show') return [{kind: 'show', text: event.text}];
-    if (event.kind === 'effect-enter') return [{kind: 'effect-enter', effect: event.effect, scalar: event.scalar}];
+    if (event.kind === 'show') return [{kind: 'show', text: event.text, scalar: event.scalar}];
+    if (event.kind === 'notify' || event.kind === 'effect-enter')
+      return [{kind: event.kind, effect: event.effect, scalar: event.scalar}];
+    if (event.kind === 'effect-exit') return [{kind: event.kind, effect: event.effect, outcome: event.outcome}];
     return [];
   });
-  equal('show and effect-entry order', actual.events.map(({dom, ...event}) => event), events);
-  if (!initial) equal('DOM during shows and effect entries', actual.events.map(event => event.dom),
+  equal('typed notification and effect lifecycle order', actual.events.map(({dom, ...event}) => event), events);
+  equal('actual effect body entries', actual.bodyEntries, events.filter(event => event.kind === 'effect-enter').map(event => event.effect));
+  equal('actual console shows', actual.consoleShows, events.filter(event => event.kind === 'show').map(event => event.text));
+  equal('observer errors', actual.observerErrors, []);
+  if (!initial) equal('DOM during shows and effect delivery', actual.events.map(event => event.dom),
     events.map(() => previous.dom));
-  unverified('show scalar type and statement identity', 'Console output is text and carries no statement identity.');
-  unverified('notification and effect exit', 'The effect body accessor samples entry and watch value, with no direct delivery or exit hook.');
-  unverified('logical commit sequence and full atomicity', 'Post-entry snapshots and sampled DOM do not expose logical commit markers or every observer/paint.');
+  const commits = initial || model.outcome === 'commit' ? [{kind: initial ? 'initialize' : 'commit',
+    sequence: snapshot.sequence, state: snapshot.state, derived: snapshot.derived, dom: snapshot.dom}] : [];
+  equal('logical commit boundary and coherent snapshot', actual.lifecycle, commits);
+  equal('logical commit follows full delivery trace', actual.boundaries,
+    [...events.map(event => event.kind), ...commits.map(event => event.kind)]);
+  unverified('show statement identity', 'Typed values and independent console text are observed, without an original statement identity.');
+  unverified('general observer and paint atomicity', 'Synchronous test hooks and MutationObserver samples do not cover arbitrary host callbacks or every paint.');
   return checks;
 }
 

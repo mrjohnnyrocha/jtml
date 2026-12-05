@@ -82,6 +82,9 @@ test('boot failure compares prefix without inventing a committed derived snapsho
     ['dom', ['published'], 'no boot DOM publication'],
     ['dispatchAvailable', true, 'no installed direct dispatch authority'],
   ]) assert.equal(compare({...actual, [field]: value})[check].status, 'DIVERGENCE');
+  const previouslyCommitted = {...model, outcome: 'dispatch-rejected', lastCommit: {dom: ['waiting']}};
+  assert.equal(comparePhase(previouslyCommitted, {...actual, passive: []}, {...actual, dom: ['waiting']})
+    ['direct dispatch rejected after failure'].status, 'DIVERGENCE');
   const installed = {...actual, dispatchAvailable: true, deniedProbe: true};
   assert.equal(compare(installed)['direct dispatch rejected after failure'].status, 'DIVERGENCE');
 });

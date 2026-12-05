@@ -48,7 +48,7 @@ function comparePhase(model, actual, previous, initial = false) {
     if (!initial) equal('no observed failed DOM publication', actual.passive, []);
     equal('failed caches not labeled coherent', actual.derived, {});
     equal('failed cache coherence flag', actual.cachesCoherent, false);
-    if (actual.deniedProbe === 'unavailable') {
+    if (actual.deniedProbe === 'unavailable' && snapshot === null) {
       equal('no installed direct dispatch authority', actual.dispatchAvailable, false);
       unverified('direct dispatch return', 'Initializer failed before runAction was installed; host and UI non-execution are checked separately.');
     } else equal('direct dispatch rejected after failure', actual.deniedProbe, false);

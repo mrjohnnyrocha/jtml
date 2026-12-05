@@ -1,0 +1,13 @@
+jtml 2
+let enabled = true
+let safe = true ? 7 : 1 / 0
+get either = enabled || 1 / 0 > 0
+get both = false && 1 / 0 > 0
+get chosen = enabled ? safe : 1 / 0
+when step
+  enabled = true
+  show chosen
+page
+  box class "out"
+    text "{either}|{both}|{chosen}"
+  button "Step" click step

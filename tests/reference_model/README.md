@@ -1,5 +1,9 @@
 # Minimal independent scalar reference model
 
+The [private failure-lifecycle extension](../../docs/spec/reactive-core-v1/failure-lifecycle-evidence.md)
+adds boot-fault and fresh-document P3 evidence; the historical baseline below
+retains its original scope and abstentions.
+
 The [strict root scalar episode report](../../docs/spec/reactive-core-v1/episode-reference-evidence.md)
 covers the extension to 17 original vectors, live Chromium comparison and
 experimental P3. The report below preserves the original four-vector baseline.

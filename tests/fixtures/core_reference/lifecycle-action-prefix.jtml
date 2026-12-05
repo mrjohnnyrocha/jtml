@@ -1,0 +1,17 @@
+jtml 2
+let x = 2
+let y = 0
+let later = 7
+get reciprocal = 1 / x
+get doubled = y * 2
+when step n
+  x = n
+  y = y + 1
+  show doubled
+  y = 1 / x
+  later = 99
+page
+  box class "out"
+    text "{x}|{y}|{reciprocal}|{doubled}|{later}"
+  button "Good" click step(4)
+  button "Fail" click step(0)

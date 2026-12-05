@@ -1,0 +1,17 @@
+jtml 2
+let trigger = 0
+let divisor = 2
+let saved = 0
+get safe = trigger * 2
+get quotient = 1 / divisor
+get chain = quotient * 2
+effect trigger
+  saved = chain
+  show saved
+  divisor = 0
+when step
+  trigger = 1
+page
+  box class "out"
+    text "{safe}|{chain}|{saved}"
+  button "Step" click step

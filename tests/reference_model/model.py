@@ -470,8 +470,15 @@ def _run_trace(model, steps):
             if declaration["kind"] == "let":
                 state[declaration["id"]] = model.evaluate(declaration["expression"], state)
         committed = trace_snapshot(model, state, 0)
-    except ScalarFault:
-        return {"validation": "unsupported", "reason": "Fault during initialization is outside this oracle"}
+    except ScalarFault as error:
+        # No successful initial snapshot exists. Never evaluate failed getters
+        # again or label an incomplete derived cache as a committed value.
+        fault = {"outcome": "initialization-error", "policy": P3, "code": str(error),
+                 "phase": "initialization", "events": [],
+                 "failedPartial": typed_record(state.items()), "lastCommit": None}
+        return {"validation": "accept", "initial": None, "initialFailure": fault,
+                "steps": [{"outcome": "dispatch-rejected", "events": [], "lastCommit": None}
+                          for _ in steps]}
 
     result = {"validation": "accept", "initial": committed, "steps": []}
     failed = False

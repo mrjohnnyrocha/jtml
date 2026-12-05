@@ -50,4 +50,5 @@ python3 "$root/tests/reference_model/audit.py"
 node --test "$root/tests/reference_model/test_episode_compare.cjs"
 node "$root/tests/browser/core_reference.cjs"
 node "$root/tests/browser/core_reference.cjs" --research
+node "$root/tests/browser/core_reference.cjs" --lifecycle
 "$root/scripts/test_releasedesk.sh"

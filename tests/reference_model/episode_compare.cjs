@@ -16,15 +16,18 @@ function comparePhase(model, actual, previous, initial = false) {
     checks[name] = {status: isDeepStrictEqual(observed, expected) ? 'MATCH' : 'DIVERGENCE', observed, expected};
   };
   const unverified = (name, reason) => { checks[name] = {status: 'UNVERIFIED', reason}; };
-  const success = initial || model.outcome === 'commit';
-  const fault = model.outcome === 'episode-error';
+  const success = (initial && model.outcome !== 'initialization-error') || model.outcome === 'commit';
+  const fault = ['episode-error', 'initialization-error'].includes(model.outcome);
   const snapshot = success ? model.commit : model.lastCommit;
   equal('CSP violations', actual.csp, []);
-  equal('strict profile booted', actual.strict, true);
+  equal('strict profile selected', actual.strict, true);
   equal('publication status', actual.life.status, success ? 'ACTIVE' : 'FAILED');
   equal('uncaught page error count', actual.errors.length, fault ? 1 : 0);
-  equal('settled DOM', actual.dom, snapshot.dom);
+  if (snapshot) equal('settled DOM', actual.dom, snapshot.dom);
+  else equal('no boot DOM publication', actual.dom, actual.bootDOM);
   if (success) {
+    equal('healthy diagnostic has no fault', actual.life.fault, null);
+    if (initial) equal('fresh initialization revision', actual.life.revision, 0);
     equal('typed source', actual.state, snapshot.state);
     equal('typed derived', actual.derived, snapshot.derived);
     if (!initial) {
@@ -40,23 +43,30 @@ function comparePhase(model, actual, previous, initial = false) {
     }
   } else {
     equal('failed partial source', actual.partial, fault ? model.failedPartial : previous.partial);
-    equal('unpublished failure preserves publication revision', actual.life.revision, previous.life.revision);
+    equal('unpublished failure preserves publication revision', actual.life.revision, previous?.life.revision ?? 0);
     equal('no pending writes after failure', actual.life.pendingWrites, []);
-    equal('no observed failed DOM publication', actual.passive, []);
-    equal('direct dispatch rejected after failure', actual.deniedProbe, false);
+    if (!initial) equal('no observed failed DOM publication', actual.passive, []);
+    equal('failed caches not labeled coherent', actual.derived, {});
+    equal('failed cache coherence flag', actual.cachesCoherent, false);
+    if (actual.deniedProbe === 'unavailable') {
+      equal('no installed direct dispatch authority', actual.dispatchAvailable, false);
+      unverified('direct dispatch return', 'Initializer failed before runAction was installed; host and UI non-execution are checked separately.');
+    } else equal('direct dispatch rejected after failure', actual.deniedProbe, false);
   }
 
   if (fault) {
     const faultCodes = {E_SCALAR_DOMAIN: 'E_NON_FINITE_ARITHMETIC'};
     equal('fault code', actual.life.fault?.code, faultCodes[model.code]);
     const effect = model.events.findLast(event => event.kind === 'effect-enter');
-    const expectedInvocation = effect && model.phase === effect.effect
+    const expectedInvocation = model.phase === 'initialization' ? {kind: 'initialization'} : effect && model.phase === effect.effect
       ? {kind: 'effect', dependency: effect.watch}
       : {kind: 'root', action: model.action};
     const {kind, dependency, action} = actual.life.fault?.failedInvocation || {};
     equal('fault phase', kind === 'effect' ? {kind, dependency: 'main::' + dependency}
-      : {kind, action: 'main::' + action}, expectedInvocation);
-    unverified('derived state after fault', 'The failed partial diagnostic exposes source cells only.');
+      : kind === 'initialization' ? {kind} : {kind, action: 'main::' + action}, expectedInvocation);
+    // Checked arithmetic in this profile must fail before entering DOM publication.
+    equal('fault publication boundary', actual.life.fault?.publicationEntered, false);
+    unverified('derived state after fault', 'Raw cache presence is diagnostic only; no coherent failed derived snapshot is asserted.');
   }
   if (model.outcome === 'dispatch-rejected') {
     equal('next entry preserved fault', actual.life.fault, previous.life.fault);
@@ -76,7 +86,7 @@ function comparePhase(model, actual, previous, initial = false) {
   equal('observer errors', actual.observerErrors, []);
   if (!initial) equal('DOM during shows and effect delivery', actual.events.map(event => event.dom),
     events.map(() => previous.dom));
-  const commits = initial || model.outcome === 'commit' ? [{kind: initial ? 'initialize' : 'commit',
+  const commits = success ? [{kind: initial ? 'initialize' : 'commit',
     sequence: snapshot.sequence, state: snapshot.state, derived: snapshot.derived, dom: snapshot.dom}] : [];
   equal('logical commit boundary and coherent snapshot', actual.lifecycle, commits);
   equal('logical commit follows full delivery trace', actual.boundaries,

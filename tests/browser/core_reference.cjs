@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
+const {isDeepStrictEqual} = require('node:util');
 const {createRequire} = require('node:module');
 const {spawnSync} = require('node:child_process');
 const {loadFixtures} = require('../reference_model/episode_fixtures.cjs');
@@ -16,8 +17,10 @@ assert(compiler && process.env.JTML_BROWSER_BENCH_PLAYWRIGHT_ROOT && process.env
   'Private compiler, real Chromium, and Playwright are required');
 const {chromium} = createRequire(path.join(process.env.JTML_BROWSER_BENCH_PLAYWRIGHT_ROOT, 'package.json'))('playwright');
 const research = process.argv.includes('--research');
+const lifecycle = process.argv.includes('--lifecycle');
+assert(!(research && lifecycle), 'Choose one independent comparison suite');
 const output = process.env.JTML_REFERENCE_OUT ||
-  path.resolve(__dirname, '../../dist/core-reference', research ? 'research.json' : 'results.json');
+  path.resolve(__dirname, '../../dist/core-reference', lifecycle ? 'lifecycle.json' : research ? 'research.json' : 'results.json');
 const csp = "script-src 'self'; object-src 'none'; base-uri 'none'";
 const assets = ['index.html', 'jtml-runtime.js', 'components/index.js', 'app.js'];
 const compileDiagnostics = {E_INIT_FORWARD: /\bE_INIT_FORWARD\b/, E_DERIVED_CYCLE: /\bE_DERIVED_CYCLE\b/,
@@ -35,6 +38,8 @@ function attachObservers(effects) {
         record.target.nodeType === 1 && record.target.closest('.out'))) passive.push(dom());
   });
   observer.observe(document, {subtree: true, childList: true, characterData: true});
+  let bootDOM;
+  document.addEventListener('DOMContentLoaded', () => { bootDOM = dom(); }, {once: true});
   const consoleShows = [];
   const log = console.log;
   console.log = function(message, ...args) {
@@ -87,11 +92,16 @@ function attachObservers(effects) {
     } catch (error) { observerErrors.push(String(error)); }
   };
   window.readCoreReference = declarations => {
-    if (!mapped) throw Error('Effect observation setup did not complete');
+    const life = __jtml_test_failure();
+    if (!mapped && (life.status !== 'FAILED' || effects.length)) throw Error('Effect observation setup did not complete');
     const read = kind => Object.fromEntries(declarations.filter(binding => binding.kind === kind)
-      .map(({id, name}) => [id, api.state[name]]));
-    return {state: read('let'), derived: read('get'), dom: dom(), strict: api.browserBuild.cleanProduction,
-      csp: cspViolations.splice(0), events: events.splice(0), passive: passive.splice(0), life: __jtml_test_failure(),
+      .map(({id, name}) => [id, api?.state?.[name]]));
+    const caches = Object.fromEntries(declarations.filter(binding => binding.kind === 'get' &&
+      Object.hasOwn(api?.state || {}, binding.name)).map(({id, name}) => [id, api.state[name]]));
+    return {state: read('let'), derived: life.status === 'FAILED' ? {} : read('get'),
+      dispatchAvailable: typeof api.runAction === 'function', rawDiagnosticCaches: caches, cachesCoherent: life.status !== 'FAILED', bootDOM,
+      dom: dom(), strict: api.browserBuild.cleanProduction,
+      csp: cspViolations.splice(0), events: events.splice(0), passive: passive.splice(0), life,
       lifecycle: lifecycle.splice(0).map(event => ({kind: event.kind, sequence: event.sequence, dom: event.dom,
         state: Object.fromEntries(declarations.filter(binding => binding.kind === 'let').map(({id, name}) => [id, event.state[name]])),
         derived: Object.fromEntries(declarations.filter(binding => binding.kind === 'get').map(({id, name}) => [id, event.state[name]]))})),
@@ -99,7 +109,7 @@ function attachObservers(effects) {
   };
 }
 
-async function observe(browser, url, {program, steps}, model, row) {
+async function observe(browser, url, {program, steps, freshReload}, model, row) {
   const page = await browser.newPage();
   const networkErrors = [], errors = [];
   try {
@@ -111,43 +121,57 @@ async function observe(browser, url, {program, steps}, model, row) {
       ({id, watch: watch.slice('main::'.length), line: source.line})));
     const response = await page.goto(url);
     assert.equal(response.headers()['content-security-policy'], csp);
-    let previous;
-    for (const [index, expected] of [{outcome: 'initialize', events: [], commit: model.initial}, ...model.steps].entries()) {
-      const button = steps[index - 1]?.button;
-      if (button) await page.getByRole('button', {name: button, exact: true}).click();
-      // Probe before draining observations so an incorrectly admitted entry
-      // cannot hide its writes, effects or commit in the final failed phase.
-      const entry = steps[index - 1];
-      const deniedProbe = entry && await page.evaluate(({action, args}) =>
-        __jtml_test_failure().status === 'FAILED' ? jtml.runAction(action, ...args) : null, {
-          action: entry.action.slice('main::'.length),
-          args: entry.args.map(arg => {
-            assert.equal(arg.literal?.kind, 'number', 'Direct failure probe requires reviewed numeric literal args');
-            return Number(arg.literal.value);
-          })
-        });
-      const observed = await page.evaluate(program => readCoreReference(program),
-        program.declarations.map(({id, name, kind}) => ({id, name, kind})));
-      // Playwright can receive the renderer exception after the evaluate reply.
-      // Wait for transport only when the actual private diagnostic just faulted.
-      if (observed.life.status === 'FAILED' && previous?.life.status !== 'FAILED' && !errors.length) {
-        await page.waitForEvent('pageerror', {timeout: 1000}).catch(error => {
-          if (error.name !== 'TimeoutError') throw error;
-        });
+    for (let generation = 0; generation < (freshReload ? 2 : 1); generation++) {
+      if (generation) await page.reload();
+      let previous;
+      for (const [index, expected] of [model.initialFailure || {outcome: 'initialize', events: [], commit: model.initial}, ...model.steps].entries()) {
+        const button = steps[index - 1]?.button;
+        if (button) {
+          if (model.initialFailure) await page.locator('button').click();
+          else await page.getByRole('button', {name: button, exact: true}).click();
+        }
+        // Probe before draining observations so an incorrectly admitted entry
+        // cannot hide its writes, effects or commit in the final failed phase.
+        const entry = steps[index - 1] || steps[0];
+        const beforeProbe = await page.evaluate(() => __jtml_test_failure());
+        const deniedProbe = entry && await page.evaluate(({action, args}) =>
+          __jtml_test_failure().status === 'FAILED'
+            ? typeof jtml.runAction === 'function' ? jtml.runAction(action, ...args) : 'unavailable' : null, {
+            action: entry.action.slice('main::'.length),
+            args: entry.args.map(arg => {
+              assert.equal(arg.literal?.kind, 'number', 'Direct failure probe requires reviewed numeric literal args');
+              return Number(arg.literal.value);
+            })
+          });
+        if (beforeProbe.status === 'FAILED') await page.evaluate(({action, args}) =>
+          sendEvent('', 'click', [action + '(' + args.join(',') + ')']), {
+            action: entry.action.slice('main::'.length), args: entry.args.map(arg => Number(arg.literal.value))});
+        const observed = await page.evaluate(program => readCoreReference(program),
+          program.declarations.map(({id, name, kind}) => ({id, name, kind})));
+        // Playwright can receive the renderer exception after the evaluate reply.
+        // Wait for transport only when the actual private diagnostic just faulted.
+        if (observed.life.status === 'FAILED' && previous?.life.status !== 'FAILED' && !errors.length) {
+          await page.waitForEvent('pageerror', {timeout: 1000}).catch(error => {
+            if (error.name !== 'TimeoutError') throw error;
+          });
+        }
+        assert.deepEqual(networkErrors, [], 'Browser infrastructure failure');
+        const actual = {...observed, errors: errors.splice(0), state: typedRecord(observed.state), derived: typedRecord(observed.derived),
+          partial: observed.life.partial && typedRecord(Object.fromEntries(Object.entries(observed.life.partial.root)
+            .map(([name, value]) => ['main::' + name, value]))),
+          events: observed.events.map(event => {
+            const {value, ...entry} = event;
+            return Object.hasOwn(event, 'value') ? {...entry, scalar: typed(value)} : entry;
+          })};
+        actual.lifecycle = observed.lifecycle.map(event => ({...event, state: typedRecord(event.state), derived: typedRecord(event.derived)}));
+        actual.deniedProbe = deniedProbe;
+        const checks = comparePhase(expected, actual, previous, index === 0);
+        if (beforeProbe.status === 'FAILED') checks['direct and host denial preserve first fault and source prefix'] = {
+          status: isDeepStrictEqual(beforeProbe, observed.life) ? 'MATCH' : 'DIVERGENCE',
+          expected: beforeProbe, observed: observed.life};
+        row.phases.push({generation, index, button, actual, checks});
+        previous = actual;
       }
-      assert.deepEqual(networkErrors, [], 'Browser infrastructure failure');
-      const actual = {...observed, errors: errors.splice(0), state: typedRecord(observed.state), derived: typedRecord(observed.derived),
-        partial: observed.life.partial && typedRecord(Object.fromEntries(Object.entries(observed.life.partial.root)
-          .map(([name, value]) => ['main::' + name, value]))),
-        events: observed.events.map(event => {
-          const {value, ...entry} = event;
-          return Object.hasOwn(event, 'value') ? {...entry, scalar: typed(value)} : entry;
-        })};
-      actual.lifecycle = observed.lifecycle.map(event => ({...event, state: typedRecord(event.state), derived: typedRecord(event.derived)}));
-      actual.deniedProbe = deniedProbe;
-      const checks = comparePhase(expected, actual, previous, index === 0);
-      row.phases.push({index, button, actual, checks});
-      previous = actual;
     }
   } finally { await page.close(); }
 }
@@ -166,7 +190,8 @@ async function main(report, directory) {
     await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve));
     browser = await chromium.launch({executablePath: process.env.JTML_BENCH_BROWSER, headless: true});
     report.browser = browser.version();
-    const fixtures = loadFixtures().filter(row => row.research === research);
+    const fixtures = loadFixtures().filter(row => row.research === research && row.lifecycle === lifecycle);
+    assert(fixtures.length > 0, 'No reviewed fixtures selected');
     const probe = spawnSync('python3', [path.join(__dirname, '../reference_model/run_episodes.py')], {
       input: JSON.stringify({policy, programs: fixtures.map(({program, steps}) =>
         [program, steps.map(({action, args}) => ({action, args}))])}),
@@ -202,7 +227,7 @@ async function main(report, directory) {
       assert(row.runtimeBytes <= 273000);
       await observe(browser, 'http://127.0.0.1:' + server.address().port + '/index.html', fixture, model, row);
       const mismatch = row.phases.some(phase => Object.values(phase.checks).some(check => check.status === 'DIVERGENCE'));
-      row.status = mismatch ? 'DIVERGENCE' : model.steps.some(step => step.outcome === 'episode-error')
+      row.status = mismatch ? 'DIVERGENCE' : model.initialFailure || model.steps.some(step => step.outcome === 'episode-error')
         ? 'EXPERIMENTAL P3 MATCH; POLICY PENDING' : 'BOUNDED MATCH';
       if (research) row.scope = 'Exploratory comparison of derived fault timing under the provisional policy';
     }
@@ -215,7 +240,7 @@ async function main(report, directory) {
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'jtml-core-reference-'));
 const report = {scope: 'bounded root fixtures', policies: {scalar: 'experimental-finite',
   text: 'reviewed-segments', failure: policy}, historicalV19: 'PENDING_POLICY',
-  unsupported: ['modules/imports', 'components/lifetimes', 'general interpolation', 'faulty initialization',
+  unsupported: ['modules/imports', 'components/lifetimes', 'general interpolation',
     'P1/P2', 'async and host features'], cases: []};
 main(report, directory).catch(error => {
   console.error(error);

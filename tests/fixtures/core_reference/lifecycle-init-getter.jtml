@@ -1,0 +1,10 @@
+jtml 2
+let seed = 3
+get good = seed * 2
+get bad = good / 0
+when step
+  seed = 4
+page
+  box class "out"
+    text "waiting"
+  button "Step" click step

@@ -1,0 +1,232 @@
+{
+  "schema_version": 1,
+  "kind": "non-normative-certification-charter-review",
+  "source_main_sha": "7e776e79cb0df79f186c6df8ff9f7faee2e41b05",
+  "source_pr": 106,
+  "owner_approval_required": true,
+  "full_browser_core_v1": "NO-GO",
+  "decisions": {
+    "A6a": {
+      "recommendation": "S1",
+      "approved": false,
+      "selected_normative_option": null,
+      "scope": "future explicit profile; current test-only private strict scalar remains deliberately narrower"
+    },
+    "A6b": {
+      "recommendation": "B1",
+      "approved": false,
+      "selected_normative_option": null,
+      "scope": "future source-delimited escaping; current encoded brace and interpolation restrictions remain explicit"
+    },
+    "A6c": {
+      "recommendation": "P3-bounded-first",
+      "approved": false,
+      "selected_normative_option": null,
+      "scope": "only synchronous admitted private root scalar episodes; P2 deferred as possible stronger rollback profile"
+    }
+  },
+  "candidate": {
+    "name": "JTML Private Strict Root Scalar Episodes",
+    "version": "0.1-review",
+    "approval": "PENDING_OWNER",
+    "public_contract": false,
+    "private_test_only": true,
+    "runtime_raw_bytes_at_baseline": 272542,
+    "runtime_raw_budget": 273000,
+    "imports": "excluded-from-first-independent-certification",
+    "components": "excluded-from-first-independent-certification",
+    "failure": "experimental-P3-only-until-owner-approval",
+    "admission": "existing jtml_browser_private_compiler strict subset; no expansion implied",
+    "observation": "synchronous root test hooks and sampled DOM only",
+    "not_claimed": [
+      "all Unicode/string escaping and text formatting",
+      "arbitrary paint and host callback atomicity",
+      "component lifetime/generation model",
+      "import authority in independent oracle",
+      "async/network/navigation",
+      "failed derived cache consistency",
+      "recovery and rollback",
+      "all JTML backends"
+    ]
+  },
+  "vector_classifications": {
+    "V01": {
+      "classification": "independent-positive",
+      "full_core": "PENDING",
+      "policy": "not_selected"
+    },
+    "V02": {
+      "classification": "independent-positive",
+      "full_core": "PENDING",
+      "policy": "not_selected"
+    },
+    "V03": {
+      "classification": "independent-positive",
+      "full_core": "PENDING",
+      "policy": "not_selected"
+    },
+    "V04": {
+      "classification": "independent-positive",
+      "full_core": "PENDING",
+      "policy": "not_selected"
+    },
+    "V05": {
+      "classification": "independent-positive",
+      "full_core": "PENDING",
+      "policy": "not_selected"
+    },
+    "V06": {
+      "classification": "independent-positive",
+      "full_core": "PENDING",
+      "policy": "not_selected"
+    },
+    "V07": {
+      "classification": "independent-positive",
+      "full_core": "PENDING",
+      "policy": "not_selected"
+    },
+    "V08": {
+      "classification": "independent-positive",
+      "full_core": "PENDING",
+      "policy": "not_selected"
+    },
+    "V11": {
+      "classification": "independent-positive",
+      "full_core": "PENDING",
+      "policy": "not_selected"
+    },
+    "V17": {
+      "classification": "independent-positive",
+      "full_core": "PENDING",
+      "policy": "not_selected"
+    },
+    "V20": {
+      "classification": "independent-positive",
+      "full_core": "PENDING",
+      "policy": "not_selected"
+    },
+    "V12": {
+      "classification": "independent-rejection",
+      "full_core": "PENDING",
+      "policy": "not_selected"
+    },
+    "V13": {
+      "classification": "independent-rejection",
+      "full_core": "PENDING",
+      "policy": "not_selected"
+    },
+    "V14": {
+      "classification": "independent-rejection",
+      "full_core": "PENDING",
+      "policy": "not_selected"
+    },
+    "V15": {
+      "classification": "independent-rejection",
+      "full_core": "PENDING",
+      "policy": "not_selected"
+    },
+    "V18": {
+      "classification": "independent-rejection",
+      "full_core": "PENDING",
+      "policy": "not_selected"
+    },
+    "V19": {
+      "classification": "experimental-P3-policy-pending",
+      "full_core": "PENDING",
+      "policy": "PENDING_A6a_A6c"
+    },
+    "V09": {
+      "classification": "private-regression-not-independent",
+      "full_core": "PENDING",
+      "policy": "not_selected"
+    },
+    "V10": {
+      "classification": "private-regression-not-independent",
+      "full_core": "PENDING",
+      "policy": "not_selected"
+    },
+    "V16": {
+      "classification": "private-regression-not-independent",
+      "full_core": "PENDING",
+      "policy": "not_selected"
+    },
+    "V21": {
+      "classification": "private-regression-not-independent",
+      "full_core": "PENDING",
+      "policy": "not_selected"
+    },
+    "V22": {
+      "classification": "private-rejection-not-independent",
+      "full_core": "PENDING",
+      "policy": "not_selected"
+    },
+    "V23": {
+      "classification": "private-rejection-not-independent",
+      "full_core": "PENDING",
+      "policy": "PENDING_A6b_GLOBAL"
+    },
+    "V24": {
+      "classification": "private-rejection-not-independent",
+      "full_core": "PENDING",
+      "policy": "not_selected"
+    }
+  },
+  "rules": {
+    "R1": {
+      "readiness": "PARTIAL",
+      "limit": "Finite typed scalar slice accepted; complete S1 number formatting, signed-zero edge cases, Unicode, mixed kinds and general B1 remain unproved."
+    },
+    "R2": {
+      "readiness": "PARTIAL",
+      "limit": "Private lexical/import authority and component tests exist; independent root episode model does not certify module and generation identities."
+    },
+    "R3": {
+      "readiness": "PARTIAL",
+      "limit": "Acyclic root getters, conditional dependencies and lazy evaluation tested; general component graph not modeled independently."
+    },
+    "R4": {
+      "readiness": "PARTIAL",
+      "limit": "Source-ordered root initialization and imported init have bounded evidence; full import order, boot failures and generation creation not covered by independent episode model."
+    },
+    "R5": {
+      "readiness": "BOUNDED",
+      "limit": "Sequential synchronous root actions, invocation parameter isolation, no-op commits and immediate shows compared."
+    },
+    "R6": {
+      "readiness": "BOUNDED",
+      "limit": "Fresh recursive derived reads, invalidation on persistent writes, same-value notifications and derived repair compared for selected scalar cases."
+    },
+    "R7": {
+      "readiness": "BOUNDED",
+      "limit": "Acyclic root effect ordering, notify/enter/exit and failed cancellation compared; no component/import/async effect adapter."
+    },
+    "R8": {
+      "readiness": "PARTIAL",
+      "limit": "Instrumentation establishes coherent typed commit snapshots at root test hooks; arbitrary host observers, DOM patch interleaving and all paints unverified."
+    },
+    "R9": {
+      "readiness": "PARTIAL",
+      "limit": "Fresh read and sampled DOM coherence for root scalar diamonds; not general glitch freedom across all observers and generations."
+    },
+    "R10": {
+      "readiness": "PARTIAL",
+      "limit": "Private browser lifecycle regressions for component remount exist; no independent component-generation trace oracle."
+    },
+    "R11": {
+      "readiness": "PARTIAL",
+      "limit": "Static fail-closed rejections and experimental P3 fail-stop compared; A6c unapproved and boot/async/host/failure caches outside oracle."
+    },
+    "R12": {
+      "readiness": "PENDING",
+      "limit": "No full Browser Core v1 ratification or cross-backend conformance; only a proposed first private scalar-root certification."
+    }
+  },
+  "invariants": [
+    "No decision is approved without an explicit owner decision.",
+    "Historical V01-V24 sources, expectations and original baseline observations are immutable.",
+    "V19 remains policy-pending even though its experimental P3 trace matches.",
+    "V23's strict rejection does not select a global interpolation rule.",
+    "A runtime-emitted logical-commit event is a bounded test hook, not proof of arbitrary observer atomicity.",
+    "Existing default/compatibility/debug contracts are unchanged."
+  ]
+}

@@ -31,6 +31,7 @@ const valueText = [text('Value '), read('x')];
 const previous = Object.fromEntries(['V01', 'V03', 'V04', 'V05'].map(id =>
   [id, require('./fixtures/' + id + '.json')]));
 const cases = [
+  ...require('./failure_fixtures.cjs'),
   ['commit-noop', 'efce58e394b4c4b1a64a679c8d1799f366011ad785c1a861b4f10e63070a750f', {
     declarations: [letNumber(2, 'x', '1'), get(3, 'doubled', times(read('x'), two))],
     effects: [], actions: [action(4, 'step', ['step::n'], set(5, 'step::n', add(read('step::n'), one)))],
@@ -246,7 +247,8 @@ function loadFixtures() {
         ({action, args: args.map(arg => Number(arg.literal.value))})),
             original.steps.map(({action, args}) => ({action, args})));
     }
-    return {id, digest, source, research: id.startsWith('derived-'), steps,
+    return {id, digest, source, research: id.startsWith('derived-'), lifecycle: id.startsWith('lifecycle-'),
+      freshReload: id === 'lifecycle-action-prefix', steps,
       program: {...program, profile: 'strict-root-scalar-episodes-v1'}};
   });
 }

@@ -32,6 +32,54 @@ class EpisodeTests(unittest.TestCase):
         program, steps = scenario()
         self.assertEqual(run_trace(program, steps), {"validation": "PENDING_POLICY"})
 
+    def test_initializer_fault_has_no_commit_and_closes_dispatch(self):
+        program, steps = scenario()
+        program["declarations"].extend([
+            synthetic_declaration("bad", "let", binary("/", number("1"), number("0"))),
+            synthetic_declaration("later", "let", number("9")),
+        ])
+        result = run_trace(program, steps, P3)
+        self.assertEqual(result["validation"], "accept")
+        self.assertIsNone(result["initial"])
+        fault = result["initialFailure"]
+        self.assertEqual(fault["phase"], "initialization")
+        self.assertEqual(fault["failedPartial"], {"main::x": {"kind": "number", "value": 1}})
+        self.assertIsNone(fault["lastCommit"])
+        self.assertNotIn("derived", fault)
+        self.assertEqual([entry["outcome"] for entry in result["steps"]],
+                         ["dispatch-rejected"] * len(steps))
+
+    def test_initial_getter_fault_never_exposes_partial_derived_commit(self):
+        program, steps = scenario()
+        program["declarations"].extend([
+            synthetic_declaration("good", "get", binary("*", read("main::x"), number("2"))),
+            synthetic_declaration("bad", "get", binary("/", read("good"), number("0"))),
+        ])
+        result = run_trace(program, steps, P3)
+        self.assertIsNone(result["initial"])
+        self.assertNotIn("good", result["initialFailure"]["failedPartial"])
+        self.assertNotIn("derived", result["initialFailure"])
+        # Failure belongs to this run only. A new application starts at sequence 0.
+        program["declarations"][-1]["expression"] = number("7")
+        fresh = run_trace(program, steps, P3)
+        self.assertEqual(fresh["initial"]["sequence"], 0)
+        self.assertEqual(fresh["steps"][0]["commit"]["sequence"], 1)
+        self.assertEqual(fresh["initial"]["derived"]["good"]["value"], 2)
+
+    def test_every_action_fault_position_retains_exact_write_prefix(self):
+        for fault_at in range(5):
+            program, steps = scenario()
+            program["actions"][0]["body"] = [assign("main::x", number(str(n)))
+                                                for n in range(2, 6)]
+            program["actions"][0]["body"].insert(fault_at, assign(
+                "main::x", binary("/", number("1"), number("0"))))
+            result = run_trace(program, steps, P3)
+            failed, denied = result["steps"]
+            self.assertEqual(failed["failedPartial"]["main::x"]["value"], fault_at + 1)
+            self.assertEqual(failed["lastCommit"], result["initial"])
+            self.assertEqual(failed["events"], [])
+            self.assertEqual(denied["outcome"], "dispatch-rejected")
+
     def test_same_value_and_parameter_shadowing(self):
         program, _ = scenario()
         action = program["actions"][0]

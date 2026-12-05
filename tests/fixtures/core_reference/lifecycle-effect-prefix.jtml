@@ -1,0 +1,23 @@
+jtml 2
+let trigger = 0
+let divisor = 2
+let seen = 0
+let blocked = 0
+get quotient = 1 / divisor
+get twice = quotient * 2
+effect trigger
+  divisor = 4
+  show twice
+effect trigger
+  seen = quotient
+  divisor = 0
+  show seen
+  show quotient
+effect trigger
+  blocked = 1
+when step
+  trigger = 1
+page
+  box class "out"
+    text "{divisor}|{seen}|{blocked}|{twice}"
+  button "Step" click step

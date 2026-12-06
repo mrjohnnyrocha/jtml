@@ -1,0 +1,14 @@
+jtml 2
+let visible = false
+when reveal
+  visible = true
+make Card
+  let divisor = 0
+  get invalid = 1 / divisor
+  text invalid
+page
+  box class "before"
+    text visible
+  if visible
+    Card
+  button "Reveal" click reveal

@@ -139,10 +139,14 @@ zero successful commits and terminal P3 authority.
 A deliberately incomplete **test-only negative control** then restores just the
 original root map through `jtml.state`. Source becomes visible=false, but text
 stays `true`, Card remains registered and dispatch still returns false. This is
-not a P2 prototype, recovery adapter or implementation defect under the existing
-broader P3 failure boundary. It is a counterexample to root-map-only P2 and to
-assuming that every admitted root failure happens before publication. The older
-#108 arithmetic witnesses and their last-successful-DOM expectations are unchanged.
+not a P2 prototype or recovery adapter. It is a counterexample to root-map-only
+P2 and to assuming that every admitted root failure happens before publication.
+It also exposes a limitation of the current experimental P3 implementation:
+committed-DOM preservation, as described in the proposed P3 alternative, is not
+established for this admitted shape. The case lies outside #108's independently
+verified root-only fixtures. Observing the changed DOM does not approve it as a
+new P2/P3 semantic allowance. The older #108 arithmetic witnesses and their
+last-successful-DOM expectations are unchanged.
 
 `tests/browser/p2_feasibility.cjs` checks this boundary in the full local and hosted
 browser gate and writes `dist/core-reference/p2-feasibility.json`. It does not

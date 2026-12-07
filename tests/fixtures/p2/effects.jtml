@@ -1,0 +1,21 @@
+jtml 2
+let trigger = 0
+let divisor = 2
+let delivered = 0
+let blocked = 0
+get quotient = 1 / divisor
+effect trigger
+  delivered = delivered + 1
+  show quotient
+  divisor = trigger
+effect trigger
+  show quotient
+effect trigger
+  blocked = blocked + 1
+when step n
+  trigger = n
+page
+  box class "out"
+    text "{divisor}|{delivered}|{blocked}|{quotient}"
+  button "Good" click step(4)
+  button "Fail" click step(0)

@@ -217,6 +217,12 @@ if(JTML_BUILD_TESTS)
         jtml_browser_build_lib
     )
 
+    # A separately linked, test-only backend; no P2 runtime enters public/P3 builds.
+    add_library(jtml_browser_p2_backend STATIC cli/browser_p2.cpp src/browser_p2_runtime.cpp)
+    target_link_libraries(jtml_browser_p2_backend PUBLIC jtml_browser_build_lib)
+    add_executable(jtml_browser_p2_compiler tests/browser_p2_compiler.cpp)
+    target_link_libraries(jtml_browser_p2_compiler PRIVATE jtml_browser_p2_backend)
+
     add_executable(jtml_browser_build_linkcheck
         tests/browser_build_linkcheck.cpp
     )

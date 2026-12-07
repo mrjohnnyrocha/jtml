@@ -1,0 +1,18 @@
+jtml 2
+let divisor = 2
+let trigger = 0
+let count = 0
+get quotient = 1 / divisor
+get chain = quotient * 2
+get safe = count * 2
+effect trigger
+  count = count + 1
+  divisor = trigger
+  show count
+when step n
+  trigger = n
+page
+  box class "out"
+    text "{chain}|{safe}"
+  button "Good" click step(4)
+  button "Fail" click step(0)

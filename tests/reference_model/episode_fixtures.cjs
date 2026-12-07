@@ -253,4 +253,4 @@ function loadFixtures() {
   });
 }
 
-module.exports = {loadFixtures, verifySource};
+module.exports = {loadFixtures, verifySource, sourceAST};

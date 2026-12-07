@@ -1,5 +1,10 @@
 # Minimal independent scalar reference model
 
+The [first executable private P2 slice](../../docs/spec/reactive-core-v1/p2-root-runtime.md)
+compares compiler-emitted Chromium execution against this unchanged P2 model.
+Its owned publication boundary and terminal activation failures have separate
+browser evidence; no general DOM/observer or Browser Core certification is claimed.
+
 The [P2 transaction foundation](../../docs/spec/reactive-core-v1/p2-transaction-foundation.md)
 adds an explicit independent P2 model and measured ownership/feasibility evidence.
 P2 is the architectural target; the implemented private browser runtime remains P3.

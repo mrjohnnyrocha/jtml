@@ -1,0 +1,21 @@
+jtml 2
+let x = 2
+let sum = 0
+get inverse = 1 / x
+get double = x * 2
+effect x
+  show inverse
+when step n
+  sum = sum + 1
+  x = n
+  show sum
+  show double
+  sum = 1 / x
+when noop n
+  n = n + 1
+page
+  box class "out"
+    text "{x}|{sum}|{inverse}|{double}"
+  button "Good" click step(4)
+  button "Fail" click step(0)
+  button "Noop" click noop(7)

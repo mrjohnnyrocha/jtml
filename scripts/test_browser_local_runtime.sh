@@ -47,8 +47,10 @@ node "$root/tests/browser/private_strict_scalar.cjs"
 JTML_CORE_OUT="${JTML_CORE_OUT:-$root/dist/private-strict-core-v1}" node "$root/tests/browser/browser_core_v1.cjs"
 python3 -m unittest discover -s "$root/tests/reference_model" -q
 python3 "$root/tests/reference_model/audit.py"
+python3 "$root/tests/reference_model/p2_report.py" --output "$root/dist/core-reference/p2-model.json"
 node --test "$root/tests/reference_model/test_episode_compare.cjs"
 node "$root/tests/browser/core_reference.cjs"
 node "$root/tests/browser/core_reference.cjs" --research
 node "$root/tests/browser/core_reference.cjs" --lifecycle
+node "$root/tests/browser/p2_feasibility.cjs"
 "$root/scripts/test_releasedesk.sh"

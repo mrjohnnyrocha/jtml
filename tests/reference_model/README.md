@@ -1,5 +1,10 @@
 # Minimal independent scalar reference model
 
+The [P2 transaction foundation](../../docs/spec/reactive-core-v1/p2-transaction-foundation.md)
+adds an explicit independent P2 model and measured ownership/feasibility evidence.
+P2 is the architectural target; the implemented private browser runtime remains P3.
+No browser P2 prototype or certification is claimed.
+
 The [private failure-lifecycle extension](../../docs/spec/reactive-core-v1/failure-lifecycle-evidence.md)
 adds boot-fault and fresh-document P3 evidence; the historical baseline below
 retains its original scope and abstentions.

@@ -9,6 +9,7 @@ from types import MappingProxyType
 PROFILE = "s1-minimal-success-v1"
 EXPERIMENT = "strict-root-scalar-episodes-v1"
 P3 = "experimental-P3"
+P2 = "experimental-P2"
 NUMERIC = {"+": operator.add, "-": operator.sub, "*": operator.mul, "/": operator.truediv, "%": fmod}
 ORDER = {"<": operator.lt, "<=": operator.le, ">": operator.gt, ">=": operator.ge}
 
@@ -438,8 +439,8 @@ def run_trace(program, steps, failure_policy=None):
     """Trace the fixture experiment with explicit policy selection, or abstain."""
     if failure_policy is None:
         return {"validation": "PENDING_POLICY"}
-    if failure_policy != P3 or program["profile"] != EXPERIMENT:
-        raise Unsupported("UNSUPPORTED", "explicit strict root scalar experiment and P3 required")
+    if failure_policy not in (P2, P3) or program["profile"] != EXPERIMENT:
+        raise Unsupported("UNSUPPORTED", "explicit strict root scalar experiment and P2/P3 required")
     try:
         model = _Program(program)
         for entry in array(steps):
@@ -452,6 +453,9 @@ def run_trace(program, steps, failure_policy=None):
                 if set(node) not in ({"literal"}, {"read"}) or model.check_kind(
                         node, action["source"], model.binding_kind) is not float:
                     raise ModelError("E_UNSUPPORTED_EXPR", "entry requires a numeric literal/read", action["source"])
+        if failure_policy == P2:
+            from p2 import run_p2
+            return run_p2(model, steps)
         return _run_trace(model, steps)
     except Unsupported:
         raise

@@ -126,3 +126,18 @@ test('lifecycle ASTs agree with source-reviewed arithmetic and failure prefixes'
   assert.deepEqual(guarded.initial.derived, record({either: true, both: false, chosen: 7}));
   assert(guarded.steps.every(step => step.outcome === 'commit'));
 });
+
+test('all 31 merged #108 P3 traces retain their exact historical output', () => {
+  const {spawnSync} = require('node:child_process');
+  const path = require('node:path');
+  const {createHash} = require('node:crypto');
+  const fixtures = loadFixtures();
+  assert.equal(fixtures.length, 31);
+  const result = spawnSync('python3', [path.join(__dirname, 'run_episodes.py')], {
+    encoding: 'utf8', input: JSON.stringify({policy: 'experimental-P3', programs: fixtures.map(({program, steps}) =>
+      [program, steps.map(({action, args}) => ({action, args}))])}),
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(createHash('sha256').update(result.stdout).digest('hex'),
+    '684cd9a0bf46c78581bf672963a3e1ab01902ebd1281f06ef51409206d80d55b');
+});

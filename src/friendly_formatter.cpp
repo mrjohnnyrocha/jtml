@@ -813,11 +813,11 @@ std::string JtmlFriendlyFormatter::formatExpr(
     }
     case ExpressionStatementNodeType::Conditional: {
         const auto& e = static_cast<const ConditionalExpressionStatementNode&>(expr);
-        return (e.condition ? formatExpr(*e.condition) : std::string()) +
+        return "(" + (e.condition ? formatExpr(*e.condition) : std::string()) +
                " ? " +
                (e.whenTrue ? formatExpr(*e.whenTrue) : std::string()) +
                " : " +
-               (e.whenFalse ? formatExpr(*e.whenFalse) : std::string());
+               (e.whenFalse ? formatExpr(*e.whenFalse) : std::string()) + ")";
     }
     case ExpressionStatementNodeType::Range: {
         const auto& e = static_cast<const RangeExpressionStatementNode&>(expr);

@@ -379,7 +379,7 @@ std::string JtmlFormatter::formatExpr(const ExpressionStatementNode& expr) const
         std::string c = e.condition ? formatExpr(*e.condition) : "";
         std::string t = e.whenTrue  ? formatExpr(*e.whenTrue)  : "";
         std::string f = e.whenFalse ? formatExpr(*e.whenFalse) : "";
-        return c + " ? " + t + " : " + f;
+        return "(" + c + " ? " + t + " : " + f + ")";
     }
     case ExpressionStatementNodeType::Range: {
         const auto& e = static_cast<const RangeExpressionStatementNode&>(expr);

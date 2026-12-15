@@ -41,7 +41,8 @@ TEST(Formatter, IdempotentOnTrivialProgram) {
 TEST(Formatter, FormatsConditionalExpression) {
     std::string src = "define label = ok?\"yes\":\"no\"\\\\\n";
     auto formatted = formatSource(src);
-    EXPECT_NE(formatted.find("define label = ok ? \"yes\" : \"no\"\\\\"), std::string::npos);
+    // Conditional subtrees now retain grouping, including at the root.
+    EXPECT_NE(formatted.find("define label = (ok ? \"yes\" : \"no\")\\\\"), std::string::npos);
 }
 
 TEST(Formatter, IdempotentOnAllBundledExamples) {

@@ -133,9 +133,12 @@ std::string expressionSource(const ExpressionStatementNode* expr) {
         }
         case ExpressionStatementNodeType::Conditional: {
             const auto* conditional = static_cast<const ConditionalExpressionStatementNode*>(expr);
-            return expressionSource(conditional->condition.get()) + " ? " +
+            // Conditional binds below unary/binary/postfix expressions and is
+            // right-associative. Preserve this subtree in every parent context,
+            // including the condition of another conditional.
+            return "(" + expressionSource(conditional->condition.get()) + " ? " +
                    expressionSource(conditional->whenTrue.get()) + " : " +
-                   expressionSource(conditional->whenFalse.get());
+                   expressionSource(conditional->whenFalse.get()) + ")";
         }
         case ExpressionStatementNodeType::Range: {
             const auto* range = static_cast<const RangeExpressionStatementNode*>(expr);
